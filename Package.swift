@@ -72,6 +72,9 @@ let package = Package(
                 "Toki",
             ],
             path: "Tests/TokiTests",
+            swiftSettings: [
+                .enableUpcomingFeature("DynamicActorIsolation")
+            ],
         ),
     ],
 )

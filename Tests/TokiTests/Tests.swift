@@ -48,4 +48,27 @@ struct TempConvertTests {
 
         #expect(result.FahrenheitToCelsiusResult == "1234")
     }
+
+    @Test("request matcher in MainActor")
+    @MainActor
+    func testRequestMatcherInMainActor() async throws {
+        let service = TempConvert(endpoint: "http://main-actor.localhost/")
+        let stub = Toki.stub(
+            service,
+            requestMatcher: { (request: TempConvert_CelsiusToFahrenheit) in
+                request.Celsius == "30"
+            },
+            TempConvert_CelsiusToFahrenheitResponse(CelsiusToFahrenheitResult: "999"),
+            requestDataModifier: { $0 }
+        )
+        defer {
+            Toki.removeStub(stub)
+        }
+
+        let future = service.request(TempConvert_CelsiusToFahrenheit(Celsius: "30"))
+
+        let result = try await future.get()
+
+        #expect(result.CelsiusToFahrenheitResult == "999")
+    }
 }
