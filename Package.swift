@@ -61,7 +61,8 @@ let package = Package(
         .testTarget(
             name: "WSDL2SwiftPMTests",
             dependencies: [
-                "WSDL2SwiftPM"
+                "WSDL2SwiftPM",
+                "WSDL2SwiftPMCLI",
             ],
             path: "Tests/WSDL2SwiftPMTests",
         ),
