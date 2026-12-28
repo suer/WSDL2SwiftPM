@@ -27,7 +27,7 @@ public enum Toki {
 
     @discardableResult
     public static func stub<S: WSDLServiceStubbable, T: XSDType & ExpressibleByXML, R: XSDType>(
-        _ service: S, requestMatcher: @escaping @Sendable (T) -> Bool, _ response: R,
+        _ service: S, requestMatcher: @escaping (T) -> Bool, _ response: R,
         requestDataModifier: @escaping @Sendable (Data) -> Data = { $0 },
         responseDataModifier: @escaping (Data) -> Data = { $0 }
     ) -> HTTPStubsDescriptor {
@@ -39,7 +39,7 @@ public enum Toki {
 
     @discardableResult
     public static func stub<S: WSDLServiceStubbable, T: XSDType & ExpressibleByXML>(
-        _ service: S, requestMatcher: @escaping @Sendable (T) -> Bool, _ response: Data,
+        _ service: S, requestMatcher: @escaping (T) -> Bool, _ response: Data,
         requestDataModifier: @escaping @Sendable (Data) -> Data = { $0 }
     ) -> HTTPStubsDescriptor {
         return HTTPStubs.stubRequests(
@@ -69,7 +69,7 @@ extension XCTest {
 
     @discardableResult
     public func stub<S: WSDLServiceStubbable, T: XSDType & ExpressibleByXML, R: XSDType>(
-        _ service: S, requestMatcher: @escaping @Sendable (T) -> Bool, _ response: R,
+        _ service: S, requestMatcher: @escaping (T) -> Bool, _ response: R,
         requestDataModifier: @escaping @Sendable (Data) -> Data = { $0 },
         responseDataModifier: @escaping (Data) -> Data = { $0 }
     ) -> HTTPStubsDescriptor {
@@ -81,7 +81,7 @@ extension XCTest {
 
     @discardableResult
     public func stub<S: WSDLServiceStubbable, T: XSDType & ExpressibleByXML>(
-        _ service: S, requestMatcher: @escaping @Sendable (T) -> Bool, _ response: Data,
+        _ service: S, requestMatcher: @escaping (T) -> Bool, _ response: Data,
         requestDataModifier: @escaping @Sendable (Data) -> Data = { $0 }
     ) -> HTTPStubsDescriptor {
         return Toki.stub(
@@ -129,7 +129,7 @@ extension WSDLServiceStubbable {
     }
 
     public func stubMatcher<T: XSDType & ExpressibleByXML>(
-        requestMatcher: @escaping @Sendable (T) -> Bool,
+        requestMatcher: @escaping (T) -> Bool,
         dataModifier: @escaping @Sendable (Data) -> Data = { $0 }
     ) -> HTTPStubsTestBlock {
         return { request in
@@ -142,7 +142,8 @@ extension WSDLServiceStubbable {
                 let soapMessage = SOAPMessage(xml: xml, targetNamespace: self.targetNamespace),
                 let req = (T(soapMessage: soapMessage).flatMap { $0 })
             else { return false }
-            return requestMatcher(req)
+            if Thread.isMainThread { return requestMatcher(req) }
+            return DispatchQueue.main.sync { requestMatcher(req) }
         }
     }
 
