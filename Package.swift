@@ -83,6 +83,9 @@ let package = Package(
             ],
             path: "Tests/TokiTests",
             exclude: ["tempconvert.wsdl"],
+            swiftSettings: [
+                .enableUpcomingFeature("DynamicActorIsolation")
+            ],
             plugins: [.plugin(name: "WSDL2SwiftPMPlugin")]
         ),
     ],
