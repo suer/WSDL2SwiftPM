@@ -1,4 +1,4 @@
-public struct {{ name }} {
+public struct {{ name }}: Sendable {
 {% for e in elements %}    public var {{ e.name }}: {{ e.type }}
 {% endfor %}{% if base.elements %}    // inherited from {{ base.name }}
 {% for e in base.elements %}    public var {{ e.name }}: {{ e.type }}

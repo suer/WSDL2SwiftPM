@@ -17,7 +17,7 @@ public enum Toki {
     @discardableResult
     public static func stub<S: WSDLServiceStubbable, T: XSDType, R: XSDType>(
         _ service: S, _ type: T.Type, _ response: R,
-        requestDataModifier: @escaping (Data) -> Data = { $0 },
+        requestDataModifier: @escaping @Sendable (Data) -> Data = { $0 },
         responseDataModifier: @escaping (Data) -> Data = { $0 }
     ) -> HTTPStubsDescriptor {
         return HTTPStubs.stubRequests(
@@ -28,7 +28,7 @@ public enum Toki {
     @discardableResult
     public static func stub<S: WSDLServiceStubbable, T: XSDType & ExpressibleByXML, R: XSDType>(
         _ service: S, requestMatcher: @escaping (T) -> Bool, _ response: R,
-        requestDataModifier: @escaping (Data) -> Data = { $0 },
+        requestDataModifier: @escaping @Sendable (Data) -> Data = { $0 },
         responseDataModifier: @escaping (Data) -> Data = { $0 }
     ) -> HTTPStubsDescriptor {
         return HTTPStubs.stubRequests(
@@ -40,7 +40,7 @@ public enum Toki {
     @discardableResult
     public static func stub<S: WSDLServiceStubbable, T: XSDType & ExpressibleByXML>(
         _ service: S, requestMatcher: @escaping (T) -> Bool, _ response: Data,
-        requestDataModifier: @escaping (Data) -> Data = { $0 }
+        requestDataModifier: @escaping @Sendable (Data) -> Data = { $0 }
     ) -> HTTPStubsDescriptor {
         return HTTPStubs.stubRequests(
             passingTest: service.stubMatcher(
@@ -58,7 +58,7 @@ extension XCTest {
     @discardableResult
     public func stub<S: WSDLServiceStubbable, T: XSDType, R: XSDType>(
         _ service: S, _ type: T.Type, _ response: R,
-        requestDataModifier: @escaping (Data) -> Data = { $0 },
+        requestDataModifier: @escaping @Sendable (Data) -> Data = { $0 },
         responseDataModifier: @escaping (Data) -> Data = { $0 }
     ) -> HTTPStubsDescriptor {
         return Toki.stub(
@@ -70,7 +70,7 @@ extension XCTest {
     @discardableResult
     public func stub<S: WSDLServiceStubbable, T: XSDType & ExpressibleByXML, R: XSDType>(
         _ service: S, requestMatcher: @escaping (T) -> Bool, _ response: R,
-        requestDataModifier: @escaping (Data) -> Data = { $0 },
+        requestDataModifier: @escaping @Sendable (Data) -> Data = { $0 },
         responseDataModifier: @escaping (Data) -> Data = { $0 }
     ) -> HTTPStubsDescriptor {
         return Toki.stub(
@@ -82,7 +82,7 @@ extension XCTest {
     @discardableResult
     public func stub<S: WSDLServiceStubbable, T: XSDType & ExpressibleByXML>(
         _ service: S, requestMatcher: @escaping (T) -> Bool, _ response: Data,
-        requestDataModifier: @escaping (Data) -> Data = { $0 }
+        requestDataModifier: @escaping @Sendable (Data) -> Data = { $0 }
     ) -> HTTPStubsDescriptor {
         return Toki.stub(
             service, requestMatcher: requestMatcher, response,
@@ -100,7 +100,7 @@ private let optionsForNamespaceRemoving: AEXMLOptions = {
 extension WSDLServiceStubbable {
     public func stubMatcher<T: XSDType>(
         _ type: T.Type,
-        dataModifier: @escaping (Data) -> Data = { $0 }
+        dataModifier: @escaping @Sendable (Data) -> Data = { $0 }
     ) -> HTTPStubsTestBlock {
         return { request in
             guard let requestUrl = request.url else { return false }
@@ -129,7 +129,8 @@ extension WSDLServiceStubbable {
     }
 
     public func stubMatcher<T: XSDType & ExpressibleByXML>(
-        requestMatcher: @escaping (T) -> Bool, dataModifier: @escaping (Data) -> Data = { $0 }
+        requestMatcher: @escaping (T) -> Bool,
+        dataModifier: @escaping @Sendable (Data) -> Data = { $0 }
     ) -> HTTPStubsTestBlock {
         return { request in
             guard self.stubMatcher(T.self, dataModifier: dataModifier)(request) else {
@@ -141,7 +142,8 @@ extension WSDLServiceStubbable {
                 let soapMessage = SOAPMessage(xml: xml, targetNamespace: self.targetNamespace),
                 let req = (T(soapMessage: soapMessage).flatMap { $0 })
             else { return false }
-            return requestMatcher(req)
+            if Thread.isMainThread { return requestMatcher(req) }
+            return DispatchQueue.main.sync { requestMatcher(req) }
         }
     }
 
