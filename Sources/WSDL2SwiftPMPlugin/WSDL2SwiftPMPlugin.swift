@@ -12,18 +12,22 @@ struct WSDL2SwiftPMPlugin: BuildToolPlugin {
         let configPaths: [Path] = [target.directory, context.package.directory]
             .map { $0.appending("wsdl2swift.json") }
 
-        if let configPath = configPaths.first(where: { FileManager.default.fileExists(atPath: $0.string) }) {
+        if let configPath = configPaths.first(where: {
+            FileManager.default.fileExists(atPath: $0.string)
+        }) {
             let variables: [String: String] = [
                 "PROJECT_DIR": context.package.directory.string,
                 "TARGET_NAME": target.name,
                 "PRODUCT_MODULE_NAME": target.moduleName,
                 "DERIVED_SOURCES_DIR": outputDir.string,
             ]
-            return makeCommandsFromConfig(configPath: configPath, outputDir: outputDir, tool: tool, variables: variables)
+            return makeCommandsFromConfig(
+                configPath: configPath, outputDir: outputDir, tool: tool, variables: variables)
         }
 
         let inputFiles = wsdlFiles(in: URL(fileURLWithPath: target.directory.string))
-        return makeCommands(inputFiles: inputFiles, outputDir: outputDir, tool: tool, publicMemberwiseInit: true)
+        return makeCommands(
+            inputFiles: inputFiles, outputDir: outputDir, tool: tool, publicMemberwiseInit: true)
     }
 }
 
@@ -46,14 +50,17 @@ private func expandVariables(_ string: String, variables: [String: String]) -> S
     return result
 }
 
-private func makeCommandsFromConfig(configPath: Path, outputDir: Path, tool: Path, variables: [String: String]) -> [Command] {
+private func makeCommandsFromConfig(
+    configPath: Path, outputDir: Path, tool: Path, variables: [String: String]
+) -> [Command] {
     guard let config = parseConfig(from: configPath) else { return [] }
 
     let configDir = URL(fileURLWithPath: configPath.string).deletingLastPathComponent()
 
     let inputFiles: [URL]
     if let configInputs = config.inputs {
-        inputFiles = configInputs
+        inputFiles =
+            configInputs
             .map { configDir.appendingPathComponent(expandVariables($0, variables: variables)) }
             .sorted { $0.path < $1.path }
     } else {
@@ -67,21 +74,25 @@ private func makeCommandsFromConfig(configPath: Path, outputDir: Path, tool: Pat
         resolvedOutputDir = outputDir
     }
 
-    return makeCommands(inputFiles: inputFiles, outputDir: resolvedOutputDir, tool: tool, publicMemberwiseInit: config.publicMemberwiseInit ?? true)
+    return makeCommands(
+        inputFiles: inputFiles, outputDir: resolvedOutputDir, tool: tool,
+        publicMemberwiseInit: config.publicMemberwiseInit ?? true)
 }
 
 private func wsdlFiles(in directory: URL) -> [URL] {
-    return ((try? FileManager.default.contentsOfDirectory(
-        at: directory,
-        includingPropertiesForKeys: nil,
-        options: .skipsHiddenFiles
-    )) ?? [])
-    .filter { ["wsdl", "xsd"].contains($0.pathExtension.lowercased()) }
-    .sorted { $0.path < $1.path }
+    return
+        ((try? FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: nil,
+            options: .skipsHiddenFiles
+        )) ?? [])
+        .filter { ["wsdl", "xsd"].contains($0.pathExtension.lowercased()) }
+        .sorted { $0.path < $1.path }
 }
 
 private func serviceNames(from files: [URL]) -> [String] {
-    return files
+    return
+        files
         .flatMap { url -> [String] in
             guard
                 let data = try? Data(contentsOf: url),
@@ -98,7 +109,9 @@ private func serviceNames(from files: [URL]) -> [String] {
         }
 }
 
-private func makeCommands(inputFiles: [URL], outputDir: Path, tool: Path, publicMemberwiseInit: Bool) -> [Command] {
+private func makeCommands(
+    inputFiles: [URL], outputDir: Path, tool: Path, publicMemberwiseInit: Bool
+) -> [Command] {
     guard !inputFiles.isEmpty else { return [] }
 
     let names = serviceNames(from: inputFiles)

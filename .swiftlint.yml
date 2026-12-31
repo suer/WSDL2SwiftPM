@@ -1,6 +1,5 @@
 included:
-  - WSDL2Swift
-  - WSDL2Swift.swift
+  - Sources
   - Tests
 disabled_rules:
   - trailing_comma # covered-by swift-format
