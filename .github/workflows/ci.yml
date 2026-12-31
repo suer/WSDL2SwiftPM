@@ -45,7 +45,7 @@ jobs:
         run: swift --version
       - name: Run swift-format
         run: |
-          swift format lint --parallel --recursive --strict Package.swift WSDL2Swift.swift WSDL2Swift/ Tests/
+          swift format lint --parallel --recursive --strict Package.swift Sources/ Tests/
 
   ci:
     needs: [swiftlint, swift-format]
